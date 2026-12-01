@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lytt">
+<meta name="theme-color" content="#101216">
+<title>Lytt</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --bg:#101216; --panel:#1a1d23; --line:#2a2e36; --text:#eef0f3; --muted:#9aa1ad;
+    --accent:#f2b84b; --accent-ink:#1b1405;
+    --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+  .hidden{display:none!important}
+  .view{min-height:100dvh;padding:calc(var(--safe-t) + 16px) 18px calc(var(--safe-b) + 24px);
+    max-width:560px;margin:0 auto}
+
+  /* Bibliotek */
+  .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:30px;margin:0;letter-spacing:-.02em}
+  .add{background:var(--accent);color:var(--accent-ink);font-weight:650;border-radius:999px;
+    padding:9px 16px;display:inline-flex;gap:6px;align-items:center}
+  .add input{display:none}
+  .resume{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:12px;margin-bottom:22px;width:100%;text-align:left}
+  .resume img{width:64px;height:64px;border-radius:10px;flex:none}
+  .resume small{color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+  .resume b{display:block;font-weight:600;margin-top:2px}
+  .list{list-style:none;margin:0;padding:0}
+  .ep{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);
+    width:100%;text-align:left}
+  .ep img{width:58px;height:58px;border-radius:10px;flex:none;background:var(--panel)}
+  .ep .meta{flex:1;min-width:0}
+  .ep .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ep .s{color:var(--muted);font-size:13px;margin-top:3px}
+  .bar{height:4px;background:var(--line);border-radius:4px;margin-top:7px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent)}
+  .done .t{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:60px 20px}
+  .empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+
+  /* Spiller */
+  .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .ptop button{color:var(--muted);font-size:16px;padding:6px 2px}
+  .cover{width:100%;aspect-ratio:1;border-radius:22px;display:block;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);background:var(--panel)}
+  .ptitle{font-size:21px;font-weight:650;margin:22px 0 4px;line-height:1.25}
+  .psub{color:var(--muted);font-size:14px;margin:0 0 18px}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;background:transparent;height:28px;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;
+    background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--text);margin-top:-5.5px}
+  input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(--line)}
+  input[type=range]::-moz-range-progress{height:5px;border-radius:5px;background:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:0}
+  .times{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;
+    font-variant-numeric:tabular-nums;margin-top:2px}
+  .controls{display:flex;justify-content:space-between;align-items:center;margin:22px 0 18px}
+  .skip{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;position:relative}
+  .skip svg{width:40px;height:40px}
+  .skip span{position:absolute;font-size:11px;font-weight:700;top:50%;left:50%;transform:translate(-50%,-38%)}
+  .skip.small svg{width:32px;height:32px}
+  .skip.small span{font-size:10px}
+  .skip:active,.play:active{transform:scale(.93)}
+  .play{width:76px;height:76px;border-radius:50%;background:var(--accent);color:var(--accent-ink);
+    display:grid;place-items:center}
+  .play svg{width:34px;height:34px}
+  .row{display:flex;justify-content:center;gap:10px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--muted);font-size:14px}
+
+  /* Meny */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;z-index:10}
+  .sheet{background:var(--panel);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;
+    padding:10px 10px calc(var(--safe-b) + 14px)}
+  .sheet button{display:block;width:100%;text-align:left;padding:15px 14px;border-radius:12px;font-size:16px}
+  .sheet button:active{background:var(--line)}
+  .sheet .danger{color:#ff7b72}
+  .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 24px);transform:translateX(-50%);
+    background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:20}
+</style>
+</head>
+<body>
+
+<section id="libView" class="view">
+  <div class="top">
+    <h1>Episoder</h1>
+    <label class="add">+ Legg til
+      <input id="addFiles" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg" multiple>
+    </label>
+  </div>
+  <button id="resume" class="resume hidden"></button>
+  <ul id="list" class="list"></ul>
+  <div id="empty" class="empty hidden">
+    <b>Ingen episoder ennå</b>
+    Trykk «+ Legg til» og velg lydfiler fra telefonen. De lagres her i appen, så du trenger bare å legge dem inn én gang.
+  </div>
+</section>
+
+<section id="playerView" class="view hidden">
+  <div class="ptop">
+    <button id="back">‹ Episoder</button>
+    <button id="moreBtn" aria-label="Mer">•••</button>
+  </div>
+  <img id="cover" class="cover" alt="">
+  <div id="pTitle" class="ptitle"></div>
+  <p id="pSub" class="psub"></p>
+  <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="Posisjon">
+  <div class="times"><span id="cur">0:00</span><span id="rem">-0:00</span></div>
+  <div class="controls">
+    <button class="skip" data-skip="-15" aria-label="15 sekunder tilbake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3.5v4h4"/></svg><span>15</span></button>
+    <button class="skip small" data-skip="-5" aria-label="5 sekunder tilbake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3.5v4h4"/></svg><span>5</span></button>
+    <button id="playBtn" class="play" aria-label="Spill av"></button>
+    <button class="skip small" data-skip="5" aria-label="5 sekunder fram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5v4h-4"/></svg><span>5</span></button>
+    <button class="skip" data-skip="15" aria-label="15 sekunder fram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5v4h-4"/></svg><span>15</span></button>
+  </div>
+  <div class="row">
+    <button id="speedBtn" class="chip">1× fart</button>
+  </div>
+</section>
+
+<input id="coverFile" type="file" accept="image/*" class="hidden">
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+const ICON_PLAY  = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>';
+const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+const $ = id => document.getElementById(id);
+const audio = $('audio');
+let db, episodes = [], current = null, coverUrls = {}, saveTimer = 0;
+
+/* ---------- IndexedDB ---------- */
+function openDb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('lytt', 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('meta', {keyPath:'id'});
+      r.result.createObjectStore('audio');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode, fn){
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode), s = t.objectStore(store);
+    const out = fn(s);
+    t.oncomplete = () => res(out && 'result' in out ? out.result : undefined);
+    t.onerror = () => rej(t.error);
+  });
+}
+const putMeta  = ep => tx('meta','readwrite', s => s.put(ep));
+const allMeta  = () => tx('meta','readonly', s => s.getAll());
+const putAudio = (id, blob) => tx('audio','readwrite', s => s.put(blob, id));
+const getAudio = id => tx('audio','readonly', s => s.get(id));
+const delEp = async id => { await tx('meta','readwrite', s => s.delete(id)); await tx('audio','readwrite', s => s.delete(id)); };
+
+/* ---------- Hjelpere ---------- */
+const fmt = s => { s = Math.max(0, Math.floor(s||0)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=String(s%60).padStart(2,'0');
+  return h ? `${h}:${String(m).padStart(2,'0')}:${x}` : `${m}:${x}`; };
+const mins = s => !s ? '' : s < 60 ? `${Math.round(s)} sek` : `${Math.round(s/60)} min`;
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),1800); }
+function niceTitle(name){
+  return name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').replace(/\s+/g,' ').trim();
+}
+function hash(str){ let h=2166136261; for(const c of str){ h^=c.charCodeAt(0); h=Math.imul(h,16777619);} return h>>>0; }
+function coverUrl(ep){
+  if(!ep.cover) return '';
+  if(!coverUrls[ep.id]) coverUrls[ep.id] = URL.createObjectURL(ep.cover);
+  return coverUrls[ep.id];
+}
+
+/* ---------- Automatisk cover ---------- */
+function makeCover(title, seed){
+  const S = 800, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), h = hash(seed);
+  const hue1 = h % 360, hue2 = (hue1 + 40 + (h>>>9) % 80) % 360;
+  const grad = g.createLinearGradient(0, 0, S, S);
+  grad.addColorStop(0, `hsl(${hue1} 55% 30%)`);
+  grad.addColorStop(1, `hsl(${hue2} 60% 14%)`);
+  g.fillStyle = grad; g.fillRect(0, 0, S, S);
+  // myke sirkler som mønster
+  for(let i=0;i<5;i++){
+    const r = 120 + ((h >>> (i*3)) % 260), x = (h >>> (i*5)) % S, y = (h >>> (i*4+2)) % S;
+    g.fillStyle = `hsla(${(hue1 + i*25)%360} 70% 60% / .10)`;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI*2); g.fill();
+  }
+  // stor bokstav/nummer
+  const m = title.match(/\b(?:del|episode|ep)\s*(\d+)/i);
+  const big = m ? m[1] : (title.trim()[0] || '♪').toUpperCase();
+  g.fillStyle = 'rgba(255,255,255,.92)';
+  g.font = '700 300px -apple-system,Segoe UI,Roboto,sans-serif';
+  g.textBaseline = 'alphabetic';
+  g.fillText(big, 64, 400);
+  // tittel
+  g.font = '600 50px -apple-system,Segoe UI,Roboto,sans-serif';
+  const words = title.split(' '), lines = []; let line = '';
+  for(const w of words){ const t = line ? line+' '+w : w; if(g.measureText(t).width > S-128){ lines.push(line); line = w; } else line = t; }
+  if(line) lines.push(line);
+  const shown = lines.slice(0,4); if(lines.length>4) shown[3] = shown[3].replace(/.{0,3}$/,'…');
+  shown.forEach((l,i) => g.fillText(l, 64, 520 + i*62));
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.font = '600 28px -apple-system,Segoe UI,Roboto,sans-serif';
+  g.fillText('LYTT', 64, 110);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+}
+
+/* ---------- Bibliotek ---------- */
+function sortEps(){ episodes.sort((a,b) => a.added - b.added); }
+function renderList(){
+  sortEps();
+  const list = $('list'); list.innerHTML = '';
+  $('empty').classList.toggle('hidden', episodes.length > 0);
+  for(const ep of episodes){
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.className = 'ep' + (ep.finished ? ' done' : '');
+    const pct = ep.duration ? Math.min(100, ep.position/ep.duration*100) : 0;
+    const status = ep.finished ? 'Ferdig ✓' : ep.position > 5 ? `${fmt(ep.duration - ep.position)} igjen` : mins(ep.duration);
+    b.innerHTML = `<img alt=""><div class="meta"><div class="t"></div><div class="s"></div>
+      <div class="bar"><i style="width:${ep.finished?100:pct}%"></i></div></div>`;
+    b.querySelector('img').src = coverUrl(ep);
+    b.querySelector('.t').textContent = ep.title;
+    b.querySelector('.s').textContent = status;
+    b.onclick = () => openEpisode(ep.id, true);
+    li.appendChild(b); list.appendChild(li);
+  }
+  // fortsett-kort
+  const last = episodes.filter(e => e.lastPlayed && !e.finished).sort((a,b)=>b.lastPlayed-a.lastPlayed)[0];
+  const r = $('resume');
+  if(last){
+    r.classList.remove('hidden');
+    r.innerHTML = `<img alt=""><div><small>Fortsett å lytte</small><b></b><span class="s"></span></div>`;
+    r.querySelector('img').src = coverUrl(last);
+    r.querySelector('b').textContent = last.title;
+    r.querySelector('.s').textContent = `${fmt(last.position)} av ${fmt(last.duration)}`;
+    r.querySelector('.s').style.cssText = 'color:var(--muted);font-size:13px';
+    r.onclick = () => openEpisode(last.id, true);
+  } else r.classList.add('hidden');
+}
+
+function readDuration(blob){
+  return new Promise(res => {
+    const a = new Audio(), u = URL.createObjectURL(blob);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => { res(isFinite(a.duration) ? a.duration : 0); URL.revokeObjectURL(u); };
+    a.onerror = () => { res(0); URL.revokeObjectURL(u); };
+    a.src = u;
+  });
+}
+
+$('addFiles').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if(!files.length) return;
+  toast(files.length > 1 ? `Legger til ${files.length} episoder …` : 'Legger til …');
+  for(const f of files){
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    const title = niceTitle(f.name);
+    try {
+      const ep = { id, title, added: Date.now(), duration: await readDuration(f), position: 0,
+                   finished: false, lastPlayed: 0, cover: await makeCover(title, title + id), customCover: false };
+      await putAudio(id, f); await putMeta(ep); episodes.push(ep);
+    } catch(err){ toast('Fikk ikke lagt til «' + title + '»'); console.error(err); }
+  }
+  renderList();
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist();
+};
+
+/* ---------- Spiller ---------- */
+async function openEpisode(id, autoplay){
+  if(current && current.id === id){ showPlayer(); if(autoplay && audio.paused) play(); return; }
+  savePos();
+  const ep = episodes.find(e => e.id === id); if(!ep) return;
+  const blob = await getAudio(id);
+  if(!blob){ toast('Fant ikke lydfilen'); return; }
+  current = ep;
+  if(audio.src) URL.revokeObjectURL(audio.src);
+  audio.src = URL.createObjectURL(blob);
+  audio.playbackRate = Number(localStorage.getItem('lytt-speed') || 1);
+  const start = ep.finished ? 0 : ep.position;
+  audio.addEventListener('loadedmetadata', () => {
+    if(!ep.duration && isFinite(audio.duration)){ ep.duration = audio.duration; putMeta(ep); }
+    audio.currentTime = Math.min(start, (audio.duration || start) - 1);
+    updateTime();
+  }, {once:true});
+  if(ep.finished){ ep.finished = false; ep.position = 0; putMeta(ep); }
+  $('cover').src = coverUrl(ep);
+  $('pTitle').textContent = ep.title;
+  $('pSub').textContent = mins(ep.duration);
+  setMediaSession(ep);
+  showPlayer();
+  updateSpeed();
+  if(autoplay) play();
+}
+function showPlayer(){ $('libView').classList.add('hidden'); $('playerView').classList.remove('hidden'); history.replaceState(null,'','#spiller'); }
+function showLib(){ savePos(); $('playerView').classList.add('hidden'); $('libView').classList.remove('hidden'); history.replaceState(null,'','#'); renderList(); }
+$('back').onclick = showLib;
+
+function play(){ audio.play().catch(()=>{}); }
+$('playBtn').onclick = () => audio.paused ? play() : audio.pause();
+document.querySelectorAll('[data-skip]').forEach(b => b.onclick = () => skip(Number(b.dataset.skip)));
+function skip(sec){
+  if(!isFinite(audio.duration)) return;
+  audio.currentTime = Math.max(0, Math.min(audio.duration - .2, audio.currentTime + sec));
+  updateTime(); savePos();
+}
+
+const seek = $('seek');
+let dragging = false;
+seek.addEventListener('input', () => { dragging = true; $('cur').textContent = fmt(seek.value); setP(); });
+seek.addEventListener('change', () => { audio.currentTime = Number(seek.value); dragging = false; savePos(); });
+function setP(){ seek.style.setProperty('--p', (seek.max>0 ? seek.value/seek.max*100 : 0) + '%'); }
+function updateTime(){
+  const d = isFinite(audio.duration) ? audio.duration : (current?.duration || 0);
+  seek.max = Math.max(1, Math.floor(d));
+  if(!dragging) seek.value = Math.floor(audio.currentTime);
+  setP();
+  $('cur').textContent = fmt(audio.currentTime);
+  $('rem').textContent = '-' + fmt(d - audio.currentTime);
+}
+function updatePlayBtn(){
+  $('playBtn').innerHTML = audio.paused ? ICON_PLAY : ICON_PAUSE;
+  $('playBtn').setAttribute('aria-label', audio.paused ? 'Spill av' : 'Pause');
+  if('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+}
+function savePos(){
+  if(!current || !isFinite(audio.currentTime)) return;
+  current.position = audio.currentTime;
+  if(isFinite(audio.duration)) current.duration = audio.duration;
+  current.lastPlayed = Date.now();
+  putMeta(current).catch(()=>{});
+}
+audio.addEventListener('timeupdate', () => {
+  updateTime();
+  if(Date.now() - saveTimer > 3000){ saveTimer = Date.now(); savePos(); }
+  if('mediaSession' in navigator && navigator.mediaSession.setPositionState && isFinite(audio.duration)){
+    try{ navigator.mediaSession.setPositionState({duration:audio.duration, playbackRate:audio.playbackRate, position:audio.currentTime}); }catch(e){}
+  }
+});
+audio.addEventListener('play', updatePlayBtn);
+audio.addEventListener('pause', () => { updatePlayBtn(); savePos(); });
+audio.addEventListener('ended', () => {
+  if(!current) return;
+  current.finished = true; current.position = 0; current.lastPlayed = Date.now();
+  putMeta(current); updatePlayBtn(); toast('Ferdig med episoden ✓');
+});
+document.addEventListener('visibilitychange', () => { if(document.hidden) savePos(); });
+window.addEventListener('pagehide', savePos);
+
+/* fart */
+function updateSpeed(){ $('speedBtn').textContent = `${audio.playbackRate}× fart`; }
+$('speedBtn').onclick = () => {
+  const i = SPEEDS.indexOf(audio.playbackRate);
+  audio.playbackRate = SPEEDS[(i + 1) % SPEEDS.length];
+  localStorage.setItem('lytt-speed', audio.playbackRate);
+  updateSpeed();
+};
+
+/* låseskjerm / hodetelefoner */
+function setMediaSession(ep){
+  if(!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: ep.title, artist: 'Lytt', album: 'Episoder',
+    artwork: [{src: coverUrl(ep), sizes:'800x800', type: ep.cover?.type || 'image/jpeg'}]
+  });
+  const h = (a, f) => { try{ navigator.mediaSession.setActionHandler(a, f); }catch(e){} };
+  h('play', play); h('pause', () => audio.pause());
+  h('seekbackward', d => skip(-(d.seekOffset || 15)));
+  h('seekforward',  d => skip(d.seekOffset || 15));
+  h('seekto', d => { audio.currentTime = d.seekTime; savePos(); });
+  h('previoustrack', () => skip(-15)); h('nexttrack', () => skip(15));
+}
+
+/* ••• meny */
+function sheet(items){
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  const s = document.createElement('div'); s.className = 'sheet';
+  for(const [label, fn, cls] of items){
+    const b = document.createElement('button'); b.textContent = label; if(cls) b.className = cls;
+    b.onclick = () => { bg.remove(); fn && fn(); };
+    s.appendChild(b);
+  }
+  bg.onclick = e => { if(e.target === bg) bg.remove(); };
+  bg.appendChild(s); document.body.appendChild(bg);
+}
+$('moreBtn').onclick = () => {
+  if(!current) return;
+  sheet([
+    ['Endre tittel', renameCurrent],
+    ['Bytt cover-bilde', () => $('coverFile').click()],
+    ['Lag nytt automatisk cover', async () => { current.cover = await makeCover(current.title, current.title + Date.now()); current.customCover=false; refreshCover(); }],
+    ['Start episoden på nytt', () => { audio.currentTime = 0; current.finished = false; savePos(); }],
+    [current.finished ? 'Merk som ikke hørt' : 'Merk som ferdig', () => { current.finished = !current.finished; current.position = 0; if(current.finished) audio.pause(); putMeta(current); toast(current.finished ? 'Merket som ferdig' : 'Merket som ikke hørt'); }],
+    ['Slett episoden', deleteCurrent, 'danger'],
+    ['Avbryt', null]
+  ]);
+};
+async function renameCurrent(){
+  const t = prompt('Ny tittel', current.title);
+  if(!t || !t.trim()) return;
+  current.title = t.trim();
+  if(!current.customCover) current.cover = await makeCover(current.title, current.title + current.id);
+  refreshCover();
+  $('pTitle').textContent = current.title;
+}
+$('coverFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f || !current) return;
+  current.cover = await squareImage(f); current.customCover = true; refreshCover();
+};
+function squareImage(file){
+  return new Promise(res => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const S = 800, c = document.createElement('canvas'); c.width = c.height = S;
+      const k = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width-k)/2, (img.height-k)/2, k, k, 0, 0, S, S);
+      URL.revokeObjectURL(u); c.toBlob(res, 'image/jpeg', .88);
+    };
+    img.src = u;
+  });
+}
+function refreshCover(){
+  if(coverUrls[current.id]){ URL.revokeObjectURL(coverUrls[current.id]); delete coverUrls[current.id]; }
+  putMeta(current);
+  $('cover').src = coverUrl(current);
+  setMediaSession(current);
+}
+async function deleteCurrent(){
+  if(!confirm(`Slette «${current.title}» fra appen?`)) return;
+  audio.pause(); audio.removeAttribute('src'); audio.load();
+  await delEp(current.id);
+  episodes = episodes.filter(e => e.id !== current.id);
+  current = null; showLib(); toast('Slettet');
+}
+
+/* ---------- Oppstart ---------- */
+(async () => {
+  updatePlayBtn();
+  try { db = await openDb(); episodes = await allMeta(); }
+  catch(e){ $('empty').classList.remove('hidden'); $('empty').innerHTML = '<b>Lagring er ikke tilgjengelig</b>Åpne siden i Safari eller Chrome (ikke privat modus).'; return; }
+  renderList();
+})();
+</script>
+</body>
+</html>
